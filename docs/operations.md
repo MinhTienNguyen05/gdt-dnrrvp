@@ -8,6 +8,11 @@ Các ví dụ `.venv/bin/python` dành cho macOS/Linux. Trên Windows, dùng
 
 ## Luồng chính: crawl DNRRVP
 
+Lệnh gọn cho máy mới: `python run.py`. Launcher tự tạo môi trường, cài thư viện
+runtime và gọi `run-all --reports-first --repair-incomplete`; khi hoàn tất hoặc
+hoàn tất với ngoại lệ đã ghi nhận, supervisor audit rồi xuất Excel/CSV/JSONL.
+Xem README để biết cách nhập CAPTCHA và các lệnh cụ thể theo hệ điều hành.
+
 Chạy toàn bộ danh mục đơn vị thuế và tiếp tục tự động từ checkpoint:
 
 ```sh

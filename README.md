@@ -5,7 +5,27 @@ Luồng chính của project là thu thập danh sách doanh nghiệp rủi ro, 
 Các crawler menu và chứng từ là luồng tùy chọn, phục vụ những nhóm tra cứu khác.
 Project dùng Scrapy, lưu checkpoint trong SQLite và có thể tiếp tục sau khi bị gián đoạn.
 
-## Cài đặt
+## Chạy nhanh bằng một lệnh
+
+Cài Python 3.13, tải repository và mở terminal tại thư mục gốc, rồi chạy:
+
+```bash
+python run.py
+```
+
+Trên macOS/Linux có thể dùng `python3 run.py`; trên Windows dùng `py -3.13 run.py`.
+Lệnh tự tạo `.venv`, cài thư viện ở lần đầu hoặc khi `requirements.txt` đổi, chạy
+toàn bộ danh mục DNRRVP, phục hồi các truy vấn thiếu khi có thể, audit và xuất
+`data/dnrrvp.xlsx`. Chạy lại cùng lệnh để tiếp tục checkpoint. Luồng menu/chứng từ
+tùy chọn không được khởi chạy bởi lệnh này.
+
+Nếu có Tesseract trong PATH thì dùng OCR; nếu không thì chọn chế độ nhập CAPTCHA
+thủ công. Khi cần nhập tay, xem `reports/captcha-pending.json`: mở ảnh ở `image`
+và ghi mã vào đường dẫn `answer_file`. Có thể ép chế độ này bằng
+`python run.py --captcha-mode manual`. Website lỗi hoặc CAPTCHA không được giải
+quyết có thể khiến tiến trình dừng trước khi hoàn tất; xem trạng thái trong `reports/`.
+
+## Cài đặt thủ công
 
 Cài Python 3.13. Tại thư mục gốc repository, trên macOS/Linux:
 
