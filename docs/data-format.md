@@ -1,9 +1,56 @@
 # Định dạng và quan hệ dữ liệu
 
-Tên và giá trị các trường nguồn nằm trong `payload`; metadata truy vấn nằm ở
-ngoài. Giữ MST và ID nguyên dạng chuỗi, kể cả số 0 đầu và mã chi nhánh.
+Workbook Excel chứa các cột được làm phẳng. Trong JSONL, các trường nguồn nằm
+trong `payload`; metadata truy vấn nằm ngoài. Mã số thuế giữ nguyên số 0 đầu.
 
-## DNRRVP: `records_all.jsonl`
+## DNRRVP: `data/dnrrvp.xlsx`
+
+Workbook mẫu hiện có một sheet tên `rename`, gồm 48.913 dòng dữ liệu và 16 cột
+nghiệp vụ. Tiêu đề cột viết tiếng Việt có dấu, kèm tên tiếng Anh trong ngoặc.
+Các cột theo thứ tự là: Mã cơ quan thuế (Tax authority ID), Đối tượng (Subject),
+Địa chỉ đối tượng nộp thuế (Taxpayer address), Tên đối tượng nộp thuế (Taxpayer name),
+Mã số thuế (Tax ID), Mã số thuế và tên (Tax ID and name), Ghi chú (Note), Mã cơ quan
+thuế (Tax authority code), Ngày dừng sử dụng (Use termination date), Ngày quyết định
+(Decision date), Ngày thông báo (Notice date), Thông tin tìm kiếm (Search information),
+Số quyết định (Decision number), Tên cơ quan thuế (Tax authority name), Thủ trưởng
+(Head of authority), Trạng thái báo cáo (Report status).
+
+Đây là bản trình bày cho Excel; MST được giữ dạng văn bản. Workbook chỉ có các cột
+nghiệp vụ được chọn, không có metadata crawl như trang, thứ tự dòng, cách thu thập,
+trạng thái đầy đủ API hay đường dẫn bằng chứng. Một số giá trị rỗng trong nguồn vẫn
+được để trống. Để xem đầy đủ trường nguồn và metadata về độ đầy đủ, dùng các file
+`records_all.csv` hoặc `records_all.jsonl`.
+
+Tạo lại bằng `python -m dnrrvp export`. Lệnh dùng cùng snapshot SQLite cho Excel
+và CSV/JSONL, không đọc workbook cũ làm template. Số dòng thay đổi theo dữ liệu đã
+lưu; nhãn và thứ tự cột được định nghĩa trong `dnrrvp/excel.py`. Đây là đồng bộ
+nội dung và cấu trúc, không sao chép định dạng trang trí thủ công của workbook cũ.
+
+| Cột Excel | Trường nguồn |
+| --- | --- |
+| A — Mã cơ quan thuế (Tax authority ID) | `cqt_id` |
+| B — Đối tượng | `doi_tuong` |
+| C — Địa chỉ đối tượng nộp thuế | `dtnt_dchi` |
+| D — Tên đối tượng nộp thuế | `dtnt_ten` |
+| E — Mã số thuế | `dtnt_tin` |
+| F — Mã số thuế và tên | `dtnt_tin_ten` |
+| G — Ghi chú | `ghi_chu` |
+| H — Mã cơ quan thuế (Tax authority code) | `ma_cqt` |
+| I — Ngày dừng sử dụng | `ngay_dung_su_dung` |
+| J — Ngày quyết định | `ngay_quyetdinh` |
+| K — Ngày thông báo | `ngay_thong_bao` |
+| L — Thông tin tìm kiếm | `search` |
+| M — Số quyết định | `so_qdinh` |
+| N — Tên cơ quan thuế | `ten_cqt` |
+| O — Thủ trưởng | `thu_truong` |
+| P — Trạng thái báo cáo | `tthai_bcao` |
+
+Các nhãn phản ánh file mẫu. `search` là cờ kỹ thuật do API trả về, được giữ để
+khớp mẫu; `doi_tuong` giữ mã nguồn, không tự giải mã. Ngày là chuỗi nguồn,
+không tự chuyển sang ngày Excel. Mỗi dòng được giữ nguyên, kể cả dòng trùng;
+một dòng không nhất thiết tương ứng một doanh nghiệp duy nhất.
+
+## Bản xuất cấu trúc đầy đủ: `records_all.jsonl`
 
 Mỗi dòng là một đối tượng JSON có `source_*`, `payload`,
 `record_completeness`, `missing_api_fields` và thông tin bằng chứng nguồn.

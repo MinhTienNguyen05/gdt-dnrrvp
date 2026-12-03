@@ -1,5 +1,4 @@
 import asyncio
-import fcntl
 import json
 import os
 import subprocess
@@ -9,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from dnrrvp import locking as fcntl
 from dnrrvp.items import DnrrvpItem
 from dnrrvp.operations import audit
 from dnrrvp.pipelines import DnrrvpPipeline

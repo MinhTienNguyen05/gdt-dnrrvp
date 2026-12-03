@@ -1,11 +1,34 @@
-# Vận hành và phục hồi crawler
+# Vận hành crawler DNRRVP
 
-Các lệnh bên dưới chạy từ thư mục `dnrrvp/`. Xem [README](../README.md) để cài đặt
-và đọc cấu trúc source. Các file CSV/JSONL riêng được tạo lại bằng lệnh `export`.
+Luồng chính của repository là crawl danh sách doanh nghiệp rủi ro, vi phạm
+(DNRRVP). Các luồng menu và tra cứu chứng từ ở phần sau là tùy chọn.
+Chạy lệnh từ thư mục gốc repository; xem [README](../README.md) để cài đặt.
+Các ví dụ `.venv/bin/python` dành cho macOS/Linux. Trên Windows, dùng
+`.venv\Scripts\python.exe` và đặt `$env:PYTHONUTF8 = "1"` trong PowerShell.
+
+## Luồng chính: crawl DNRRVP
+
+Chạy toàn bộ danh mục đơn vị thuế và tiếp tục tự động từ checkpoint:
+
+```sh
+.venv/bin/python -m dnrrvp run-all --rows 50 --captcha-mode auto
+```
+
+Để chạy một lần giới hạn theo mã cơ quan thuế cấp tỉnh:
+
+```sh
+.venv/bin/python -m scrapy crawl dnrrvp -a parent=10100 -a rows=50 -a captcha_mode=manual
+```
+
+`rows` nhận giá trị từ 15 đến 50. Dữ liệu và checkpoint chính nằm trong
+`data/dnrrvp.sqlite3`; xuất CSV/JSONL bằng `export`, kiểm tra tính nhất quán bằng
+`audit`. Luồng này là crawler chính của project.
+
+## Luồng tùy chọn: tra cứu menu và chứng từ
 
 ## Chạy
 
-### Kiểm kê các mục khác trong menu
+### Kiểm kê các mục menu
 
 Chạy `scrapy crawl gdt_portal_menu` để đọc các trang công khai liên kết từ thanh
 menu của cổng tra cứu. Kết quả lưu trong `data/portal_menu/`, gồm HTML gốc,
@@ -21,8 +44,8 @@ lưu từng trang qua item pipeline, kiểm tra số trang/số dòng, giữ m�
 nguồn, tải trang chi tiết được giao diện liên kết và tiếp tục từ checkpoint.
 
 ```sh
-../hct/.venv/bin/python -m scrapy crawl gdt_portal_lookup \
-  -a date_from=01/01/1990 -a date_to=25/11/2026 \
+.venv/bin/python -m scrapy crawl gdt_portal_lookup \
+  -a date_from=01/01/1990 -a date_to=03/12/2026 \
   -a captcha_mode=auto -a captcha_wait=0
 ```
 
@@ -40,7 +63,7 @@ Giới hạn truy cập và CAPTCHA vẫn áp dụng; chạy lại cùng lệnh 
 Để tự chạy tiếp qua các hạn mức:
 
 ```sh
-../hct/.venv/bin/python -m dnrrvp portal-run-all --date-to 25/11/2026
+.venv/bin/python -m dnrrvp portal-run-all --date-to 03/12/2026
 ```
 
 Thêm `--detach` để chạy trong phiên nền riêng, ghi log điều phối vào
@@ -76,8 +99,8 @@ Khi crawler menu đã dừng và nhả khóa, có thể chạy bốn biểu mẫ
 không chạy đồng thời để tránh đổi trạng thái phiên giữa lúc gửi file và đọc kết quả.
 
 ```sh
-../hct/.venv/bin/python -B -m scrapy crawl gdt_document_lookup -a per_kind=3 -a excel_format=xls -a captcha_mode=auto -a captcha_wait=0
-../hct/.venv/bin/python -B -m dnrrvp coverage
+.venv/bin/python -m scrapy crawl gdt_document_lookup -a per_kind=3 -a excel_format=xls -a captcha_mode=manual
+.venv/bin/python -m dnrrvp coverage
 ```
 
 Spider lưu checkpoint từng truy vấn; chạy lại tiếp tục các truy vấn còn `pending`.
@@ -87,20 +110,6 @@ Nếu tải file trả rỗng trong khi truy vấn đơn lẻ có kết quả, t
 `unconfirmed_empty`; không dùng kết quả đó để kết luận nhóm đã được crawl đủ.
 Báo cáo HTML/JSON và từ điển CSV trong `reports/` phân biệt trường khai báo với
 trường có dữ liệu thực. Lệnh tạo báo cáo đọc snapshot SQLite, không ảnh hưởng crawler.
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/scrapy list
-.venv/bin/scrapy crawl dnrrvp -a rows=50 -a captcha_mode=auto -a captcha_wait=0
-```
-
-Nếu dùng môi trường đã cài sẵn trong workspace:
-
-```sh
-../hct/.venv/bin/python -m scrapy list
-../hct/.venv/bin/python -m scrapy crawl dnrrvp -a rows=50 -a captcha_mode=auto -a captcha_wait=0
-```
 
 Lệnh `scrapy crawl` lưu qua pipeline vào SQLite; để xuất từng bản ghi CSV/JSONL:
 
@@ -208,7 +217,7 @@ khóa hay làm thay đổi cửa sổ tìm kiếm không lọc. CSV ghi `source_
 Trong workspace hiện tại có thể sử dụng môi trường Python đã cài của dự án bên cạnh:
 
 ```sh
-../hct/.venv/bin/python -m dnrrvp crawl --rows 50 --captcha-mode auto
+.venv/bin/python -m dnrrvp crawl --rows 50 --captcha-mode auto
 ```
 
 OCR cục bộ cần chương trình Tesseract có ngôn ngữ `eng`. Mã mặc định được kỳ vọng
@@ -335,6 +344,9 @@ Kết quả kiểm tra các dòng còn thiếu nằm trong `reports/full-json-re
 
 ## File dữ liệu
 
+- `data/dnrrvp.xlsx`: file Excel chính, một sheet `rename`, 16 cột theo mẫu.
+  `python -m dnrrvp export` tạo lại từ cùng snapshot với CSV/JSONL và ghi SHA-256
+  trong manifest. Lệnh không cần workbook cũ và sẽ thay thế bản Excel hiện hành.
 - `data/dnrrvp.sqlite3`: danh mục đầy đủ thuộc tính, truy vấn, checkpoint và bản ghi.
 - `data/records.csv`, `data/records.jsonl`: mọi trường JSON của các dòng đã lấy,
   kèm cơ quan thuế tỉnh, đơn vị, số trang và vị trí dòng. Giữ MST dạng chuỗi.

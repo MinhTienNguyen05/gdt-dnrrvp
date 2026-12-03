@@ -20,7 +20,10 @@ def test_loadonce_limit_requires_matching_url_rownum_and_loadonce():
     assert declared_unpaginated_limit("", "x.html") is None
 
 
-QUERY = {"status": "1", "rows": [{"tin": "0100773194", "mau": "01gtkt3/001", "kyhieu": "AD/11P", "so": "1"}]}
+QUERY = {
+    "status": "1",
+    "rows": [{"tin": "0100773194", "mau": "01gtkt3/001", "kyhieu": "AD/11P", "so": "1"}],
+}
 
 
 def echo(**over):
@@ -50,9 +53,17 @@ def test_reclassify_batch_empty_promotes_only_echoed_results(tmp_path):
     for ident, pages in (("ok", echo()), ("bad", echo(soHoaDon="9"))):
         db.execute(
             "INSERT INTO document_queries(id,kind,query,status,result) VALUES(?,?,?,?,?)",
-            (ident, "invoice_batch", json.dumps(QUERY), "unconfirmed_empty", json.dumps({"pages": pages})),
+            (
+                ident,
+                "invoice_batch",
+                json.dumps(QUERY),
+                "unconfirmed_empty",
+                json.dumps({"pages": pages}),
+            ),
         )
     assert store.reclassify_batch_empty() == 1
     status = dict(db.execute("SELECT id,status FROM document_queries"))
     assert status == {"ok": "empty_result", "bad": "unconfirmed_empty"}
-    assert json.loads(db.execute("SELECT result FROM document_queries WHERE id='ok'").fetchone()[0])["input_echo_confirmed"]
+    assert json.loads(
+        db.execute("SELECT result FROM document_queries WHERE id='ok'").fetchone()[0]
+    )["input_echo_confirmed"]

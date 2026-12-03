@@ -453,6 +453,7 @@ def test_detail_source_retry_is_bounded_and_keeps_original_raw_evidence(tmp_path
 
 
 def test_background_runner_starts_own_session_and_confirms_pid(tmp_path, monkeypatch):
+    import os
     import subprocess
     from pathlib import Path
 
@@ -475,7 +476,11 @@ def test_background_runner_starts_own_session_and_confirms_pid(tmp_path, monkeyp
     )
     assert result["status"] == "started"
     assert result["pid"] == 321
-    assert captured["start_new_session"] is True
+    if os.name == "nt":
+        assert captured["creationflags"] & subprocess.CREATE_NEW_PROCESS_GROUP
+        assert captured["creationflags"] & subprocess.DETACHED_PROCESS
+    else:
+        assert captured["start_new_session"] is True
     assert captured["stdin"] == subprocess.DEVNULL
     assert "--detach" not in captured["command"]
 

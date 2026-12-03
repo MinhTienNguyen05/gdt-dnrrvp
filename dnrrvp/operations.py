@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import uuid
 from collections import Counter
+from contextlib import closing
 from pathlib import Path
 
 from dnrrvp.files import atomic_bytes, atomic_json
@@ -146,7 +147,7 @@ def export(store):
     generation = Path("data/exports") / uuid.uuid4().hex
     generation.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix="dnrr-export-") as directory:
-        with sqlite3.connect(str(Path(directory) / "snapshot.db")) as db:
+        with closing(sqlite3.connect(str(Path(directory) / "snapshot.db"))) as db:
             store.db.backup(db)
             db.row_factory = sqlite3.Row
             fields = []
@@ -366,6 +367,9 @@ def export(store):
                         partial=True,
                     )
                     missing_count += 1
+    from dnrrvp.excel import export_workbook
+
+    workbook_rows = export_workbook(generation / "records_all.jsonl", generation / "dnrrvp.xlsx")
     manifest = {
         "generated_at": now(),
         "records": count,
@@ -373,6 +377,7 @@ def export(store):
         "report_rows_not_matched_to_api": report_new,
         "missing_api_records": missing_count,
         "combined_records": count + missing_count,
+        "workbook_rows": workbook_rows,
         "files": {},
     }
     for path in generation.iterdir():

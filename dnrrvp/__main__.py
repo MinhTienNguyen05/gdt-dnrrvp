@@ -1,9 +1,9 @@
 import argparse
-import fcntl
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dnrrvp import locking as fcntl
 from dnrrvp.files import atomic_json
 from dnrrvp.portal.constants import DEFAULT_REQUESTS_PER_HOUR
 from dnrrvp.storage import Store

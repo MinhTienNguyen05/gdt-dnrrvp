@@ -1,9 +1,10 @@
 """Protect the shared session for both scrapy crawl and the supervisor CLI."""
 
-import fcntl
 from pathlib import Path
 
 from scrapy import signals
+
+from dnrrvp import locking as fcntl
 
 
 class CrawlLockExtension:

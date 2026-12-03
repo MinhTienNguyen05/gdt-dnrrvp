@@ -1,6 +1,5 @@
 """Finish a crawl across rate-limit windows, without bypassing cooldowns."""
 
-import fcntl
 import json
 import os
 import subprocess
@@ -8,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+from dnrrvp import locking as fcntl
 from dnrrvp.files import atomic_json
 from dnrrvp.resilience import TRANSIENT_REASONS, restart_policy
 from dnrrvp.storage import Store, now

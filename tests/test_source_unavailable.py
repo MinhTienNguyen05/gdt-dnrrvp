@@ -1,7 +1,6 @@
 import pytest
 
 from dnrrvp.operations import audit
-from dnrrvp.storage import Store
 from tests.test_dnrrvp import save, seeded
 
 

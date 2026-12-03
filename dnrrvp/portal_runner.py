@@ -1,6 +1,5 @@
 """Resume menu searches across persisted request budgets; stop for operator input."""
 
-import fcntl
 import json
 import os
 import sqlite3
@@ -9,6 +8,7 @@ import sys
 import time
 from pathlib import Path
 
+from dnrrvp import locking as fcntl
 from dnrrvp.files import atomic_json
 from dnrrvp.portal.recovery import (
     recovery_progress,
@@ -47,7 +47,11 @@ def launch_background(args):
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT,
-            start_new_session=True,
+            **(
+                {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+                if os.name == "nt"
+                else {"start_new_session": True}
+            ),
         )
     for _ in range(50):
         if process.poll() is not None:

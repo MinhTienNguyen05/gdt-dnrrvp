@@ -370,8 +370,7 @@ class Store:
                 for r in self.db.execute("""SELECT id,next_page,attempts,retry_at,error,status
              FROM tasks WHERE status IN ('retry','blocked') ORDER BY retry_at LIMIT 50""")
             ],
-            "complete": covered
-            and all(k in ("complete", "reconciled") for k in statuses),
+            "complete": covered and all(k in ("complete", "reconciled") for k in statuses),
             "complete_with_exceptions": covered
             and bool(statuses.get("source_unavailable"))
             and all(k in ("complete", "reconciled", "source_unavailable") for k in statuses),
