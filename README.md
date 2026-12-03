@@ -7,6 +7,9 @@ Project dùng Scrapy, lưu checkpoint trong SQLite và có thể tiếp tục sa
 
 ## Chạy nhanh bằng một lệnh
 
+Máy chưa có Python/Git/Tesseract: làm theo [hướng dẫn cài môi trường đầy đủ](docs/setup.md)
+với lệnh riêng cho Windows, macOS và Ubuntu/Debian trước.
+
 Cài Python 3.13, tải repository và mở terminal tại thư mục gốc, rồi chạy:
 
 ```bash

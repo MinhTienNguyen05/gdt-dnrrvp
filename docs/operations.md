@@ -3,6 +3,7 @@
 Luồng chính của repository là crawl danh sách doanh nghiệp rủi ro, vi phạm
 (DNRRVP). Các luồng menu và tra cứu chứng từ ở phần sau là tùy chọn.
 Chạy lệnh từ thư mục gốc repository; xem [README](../README.md) để cài đặt.
+Các lệnh cài Python, Git, OCR và kiểm tra PATH có trong [setup.md](setup.md).
 Các ví dụ `.venv/bin/python` dành cho macOS/Linux. Trên Windows, dùng
 `.venv\Scripts\python.exe` và đặt `$env:PYTHONUTF8 = "1"` trong PowerShell.
 
