@@ -1,53 +1,55 @@
-# Vận hành crawler DNRRVP
+# Operating the DNRRVP crawler
 
-Luồng chính của repository là crawl danh sách doanh nghiệp rủi ro, vi phạm
-(DNRRVP). Các luồng menu và tra cứu chứng từ ở phần sau là tùy chọn.
-Chạy lệnh từ thư mục gốc repository; xem [README](../README.md) để cài đặt.
-Các lệnh cài Python, Git, OCR và kiểm tra PATH có trong [setup.md](setup.md).
-Các ví dụ `.venv/bin/python` dành cho macOS/Linux. Trên Windows, dùng
-`.venv\Scripts\python.exe` và đặt `$env:PYTHONUTF8 = "1"` trong PowerShell.
+The repository's main flow crawls the list of risky and violating businesses (DNRRVP).
+The menu and document lookup flows in the later part are optional.
+Run commands from the repository root; see [README](../README.md) for installation.
+The commands to install Python, Git, OCR and check PATH are in [setup.md](setup.md).
+The `.venv/bin/python` examples are for macOS/Linux. On Windows, use
+`.venv\Scripts\python.exe` and set `$env:PYTHONUTF8 = "1"` in PowerShell.
 
-## Luồng chính: crawl DNRRVP
+## Main flow: crawling DNRRVP
 
-Lệnh gọn cho máy mới: `python run.py`. Launcher tự tạo môi trường, cài thư viện
-runtime và gọi `run-all --reports-first --repair-incomplete`; khi hoàn tất hoặc
-hoàn tất với ngoại lệ đã ghi nhận, supervisor audit rồi xuất Excel/CSV/JSONL.
-Xem README để biết cách nhập CAPTCHA và các lệnh cụ thể theo hệ điều hành.
+**Simple command for a new machine:** `python run.py`.
 
-Chạy toàn bộ danh mục đơn vị thuế và tiếp tục tự động từ checkpoint:
+The launcher automatically creates the environment, installs runtime dependencies, and executes `run-all --reports-first --repair-incomplete`. Once the process completes, or completes with documented exceptions, the supervisor performs an audit and then exports the results to Excel/CSV/JSONL.
+
+Refer to the README for instructions on entering CAPTCHAs and OS-specific commands.
+
+**Run the entire tax authority directory and automatically resume from the latest checkpoint:**
 
 ```sh
 .venv/bin/python -m dnrrvp run-all --rows 50 --captcha-mode auto
 ```
 
-Để chạy một lần giới hạn theo mã cơ quan thuế cấp tỉnh:
+To run once, limited to a province-level tax authority code:
 
 ```sh
 .venv/bin/python -m scrapy crawl dnrrvp -a parent=10100 -a rows=50 -a captcha_mode=manual
 ```
 
-`rows` nhận giá trị từ 15 đến 50. Dữ liệu và checkpoint chính nằm trong
-`data/dnrrvp.sqlite3`; xuất CSV/JSONL bằng `export`, kiểm tra tính nhất quán bằng
-`audit`. Luồng này là crawler chính của project.
+`rows` accepts values from 15 to 50. The main data and checkpoint are in
+`data/dnrrvp.sqlite3`; export CSV/JSONL with `export`, check consistency with
+`audit`. This flow is the project's main crawler.
 
-## Luồng tùy chọn: tra cứu menu và chứng từ
+## Optional flows: menu and document lookups
 
-## Chạy
+## Running
 
-### Kiểm kê các mục menu
+### Inventory of menu items
 
-Chạy `scrapy crawl gdt_portal_menu` để đọc các trang công khai liên kết từ thanh
-menu của cổng tra cứu. Kết quả lưu trong `data/portal_menu/`, gồm HTML gốc,
-bảng HTML, trường biểu mẫu, các cột bảng kết quả khai báo trong JavaScript và
-báo cáo tình trạng từng URL. Cột khai báo chỉ mô tả giao diện. Dữ liệu trả về
-sau khi gửi biểu mẫu cần được thu thập theo phạm vi và đầu vào của từng tra cứu.
+Run `scrapy crawl gdt_portal_menu` to read the public pages linked from the lookup
+portal's menu bar. Results are saved in `data/portal_menu/`, including original HTML,
+HTML tables, form fields, result table columns declared in JavaScript and a status report
+for each URL. Declared columns only describe the interface. Data returned after submitting
+a form needs to be collected according to the scope and inputs of each lookup.
 
-### Lấy kết quả các mục menu bằng MST đã crawl
+### Retrieving menu results using crawled tax IDs
 
-`gdt_portal_lookup` đọc MST từ dữ liệu API và các cơ quan thuế từ SQLite hiện có,
-lập hàng đợi cho 11 biểu mẫu tìm kiếm. Nó giữ phiên riêng với crawler DNRRVP,
-lưu từng trang qua item pipeline, kiểm tra số trang/số dòng, giữ mọi khóa JSON
-nguồn, tải trang chi tiết được giao diện liên kết và tiếp tục từ checkpoint.
+`gdt_portal_lookup` reads tax IDs from API data and tax authorities from the existing
+SQLite, and builds a queue for 11 search forms. It keeps a session separate from the
+DNRRVP crawler, saves each page through the item pipeline, checks page/row counts, keeps
+all source JSON keys, downloads the detail pages linked by the interface and continues from
+the checkpoint.
 
 ```sh
 .venv/bin/python -m scrapy crawl gdt_portal_lookup \
@@ -55,330 +57,363 @@ nguồn, tải trang chi tiết được giao diện liên kết và tiếp tụ
   -a captcha_mode=auto -a captcha_wait=0
 ```
 
-Có thể chọn `-a sections=dmnhain,tbphtc` hoặc `-a retry_errors=true` để thử lại
-các truy vấn lỗi, tối đa ba lượt. Kích thước trang cố định 20 để tiếp tục an toàn.
-File `data/portal_menu/lookup_records.jsonl` giữ toàn bộ trường trong `payload`;
-`lookup_details.json` giữ bảng và liên kết chi tiết; `lookup_coverage.json` và
-`lookup_audit.json` ghi tiến độ và kiểm chứng. `lookups.sqlite3` là checkpoint.
-`lookup_detail_rows.jsonl` chứa các dòng tải thêm qua grid trong trang chi tiết,
-như `gettbphdtl.html`. Grid không có số đếm/phân trang đáng tin cậy được giữ dữ
-liệu và đánh dấu `coverage_unknown`, không tự coi là đã lấy đủ.
-Giới hạn truy cập và CAPTCHA vẫn áp dụng; chạy lại cùng lệnh khi đã đến thời
-điểm được phép tiếp tục. CAPTCHA OCR không chắc chắn sẽ dừng để giữ phiên.
-
-Để tự chạy tiếp qua các hạn mức:
+You can choose `-a sections=dmnhain,tbphtc` or `-a retry_errors=true` to retry failed
+queries, at most three times. The page size is fixed at 20 so that resuming is safe.
+The file `data/portal_menu/lookup_records.jsonl` keeps all fields in `payload`;
+`lookup_details.json` keeps detail tables and links; `lookup_coverage.json` and
+`lookup_audit.json` record progress and verification. `lookups.sqlite3` is the checkpoint.
+`lookup_detail_rows.jsonl` contains rows additionally loaded through grids in detail pages,
+such as `gettbphdtl.html`. Grids without a reliable count/pagination have their data kept
+and are marked `coverage_unknown`, and are not assumed to be fully retrieved.
+Access restrictions and CAPTCHA requirements still apply. Rerun the same command once the allowed continuation window becomes available
 
 ```sh
 .venv/bin/python -m dnrrvp portal-run-all --date-to 03/12/2026
 ```
 
-Thêm `--detach` để chạy trong phiên nền riêng, ghi log điều phối vào
-`data/logs/portal-supervisor.log`. PID được ghi trong
-`data/portal_menu/runner.pid`; kiểm tra thêm khóa tiến trình và request mới
-thay vì chỉ dựa vào trạng thái `running` còn lưu trên đĩa.
+Add `--detach` to run in a separate background session, writing the supervisor log to
+`data/logs/portal-supervisor.log`. The PID is written to
+`data/portal_menu/runner.pid`; also check the process lock and new requests instead of
+relying only on the `running` state still saved on disk.
 
-Trạng thái bộ điều phối ở `data/portal_menu/lookup_runner.json`. Nó dừng khi
-CAPTCHA cần người xử lý, bị từ chối truy cập hoặc audit không đạt.
-Lỗi mạng tạm thời được tự phục hồi từ checkpoint, có backoff và tối đa năm
-lượt khởi động lại liên tiếp khi không có tiến triển. Lịch sử lỗi được giữ
-trong SQLite; trạng thái phục hồi nằm ở `lookup_restart.json`.
-Trang chi tiết và API bảng chi tiết được tải theo lô tối đa bốn request độc lập
-chạy song song, dùng chung hạn mức và cookie. Mỗi phản hồi giữ URL/trang riêng;
-crawler đợi cả lô kết thúc trước khi đổi biểu mẫu, token hoặc CAPTCHA. Các bước
-tìm kiếm POST vẫn tuần tự. Ba file output được xuất cùng checkpoint và cập nhật
-thêm sau mỗi 50 phản hồi chi tiết.
-Mặc định riêng bộ điều phối menu là 1.800 request/giờ, với khoảng cách tải tối
-thiểu 2 giây; có thể đổi bằng `--requests-per-hour`. Đây là hạn mức nội bộ,
-không phải hạn mức được website công bố. Thời gian nghỉ do máy chủ yêu cầu vẫn
-được giữ. Trong cùng worker, CAPTCHA đã xác thực được dùng lại; phân trang chỉ
-lấy token mới và tải trang tiếp, còn kết quả rỗng vẫn phải xác thực lại.
+The supervisor state is at `data/portal_menu/lookup_runner.json`. It stops when a CAPTCHA
+needs human handling, access is denied or the audit fails.
+Temporary network errors are recovered automatically from the checkpoint, with backoff and
+at most five consecutive restarts when there is no progress. Error history is kept in
+SQLite; the recovery state is in `lookup_restart.json`.
+Detail pages and detail table APIs are loaded in batches of at most four independent
+requests running in parallel, sharing the limit and cookies. Each response keeps its own
+URL/page; the crawler waits for the whole batch to finish before changing form, token or
+CAPTCHA. The POST search steps remain sequential. The three output files are exported with
+the checkpoint and additionally updated after every 50 detail responses.
+The default for the menu supervisor alone is 1,800 requests/hour, with a minimum download
+interval of 2 seconds; it can be changed with `--requests-per-hour`. This is an internal
+limit, not a limit published by the website. Rest periods requested by the server are still
+observed. Within the same worker, a validated CAPTCHA is reused; pagination only gets a new
+token and loads the next page, while empty results must still be revalidated.
 
-MST không đủ cho bốn biểu mẫu tra cứu chứng từ đơn/lô: chúng còn yêu cầu mẫu số,
-ký hiệu, số chứng từ hoặc file chứng từ. Không dò các số hóa đơn chưa biết.
-Khoảng ngày và tập MST là phạm vi hữu hạn của lượt thu thập; hoàn thành hàng đợi
-không chứng minh đã lấy mọi hóa đơn hay mọi doanh nghiệp trên toàn website.
+A tax ID is not enough for the four single/batch document lookup forms: they also require
+form number, symbol, document number or a document file. Unknown invoice numbers are not
+probed. The date range and set of tax IDs are the finite scope of a collection run;
+completing the queue does not prove every invoice or every business on the whole website
+was retrieved.
 
-### Kiểm tra nhóm và trường chứng từ
+### Checking document groups and fields
 
-Khi crawler menu đã dừng và nhả khóa, có thể chạy bốn biểu mẫu chứng từ với
-đầu vào lấy từ dải phát hành đã lưu. Hai spider dùng chung khóa và hạn mức;
-không chạy đồng thời để tránh đổi trạng thái phiên giữa lúc gửi file và đọc kết quả.
+After the menu crawler has stopped and released its lock, you can run the four document
+forms with inputs taken from the saved issuance ranges. The two spiders share the lock and
+limit; do not run them at the same time, to avoid changing session state between sending a
+file and reading the result.
 
 ```sh
 .venv/bin/python -m scrapy crawl gdt_document_lookup -a per_kind=3 -a excel_format=xls -a captcha_mode=manual
 .venv/bin/python -m dnrrvp coverage
 ```
 
-Spider lưu checkpoint từng truy vấn; chạy lại tiếp tục các truy vấn còn `pending`.
-Lỗi mạng giữ nguyên truy vấn đang chờ để thử lại; không tự chuyển thành thành công.
-`xls` là định dạng mặc định; có thể chọn `xlsx` để đối chiếu tương thích.
-Nếu tải file trả rỗng trong khi truy vấn đơn lẻ có kết quả, trạng thái là
-`unconfirmed_empty`; không dùng kết quả đó để kết luận nhóm đã được crawl đủ.
-Báo cáo HTML/JSON và từ điển CSV trong `reports/` phân biệt trường khai báo với
-trường có dữ liệu thực. Lệnh tạo báo cáo đọc snapshot SQLite, không ảnh hưởng crawler.
+The spider saves a checkpoint per query; running again continues the queries still
+`pending`. Network errors keep the query pending for retry; it is not automatically turned
+into success. `xls` is the default format; you can choose `xlsx` to check compatibility.
+If a file upload returns empty while the single query has results, the status is
+`unconfirmed_empty`; do not use that result to conclude the group was fully crawled.
+The HTML/JSON report and CSV dictionary in `reports/` distinguish declared fields from
+fields with real data. The report command reads an SQLite snapshot and does not affect the
+crawler.
 
-Lệnh `scrapy crawl` lưu qua pipeline vào SQLite; để xuất từng bản ghi CSV/JSONL:
+The `scrapy crawl` command saves to SQLite through the pipeline; to export individual
+CSV/JSONL records:
 
 ```sh
 .venv/bin/python -m dnrrvp export
 ```
 
-Có thể dùng `-O batches.jsonl` để xem các item theo lô mà spider phát ra. File này
-có cấu trúc lô trang; các file `data/records*.csv` và `data/records*.jsonl` từ lệnh
-`export` có cấu trúc từng bản ghi và kèm mức độ đầy đủ.
-
-Để tiếp tục tự động qua các khoảng nghỉ theo giờ cho đến khi đủ dữ liệu:
+You can use `-O batches.jsonl` to see the batched items the spider emits. This file has a
+page-batch structure; the `data/records*.csv` and `data/records*.jsonl` files from the
+`export` command have a per-record structure and include completeness level.
 
 ```sh
 .venv/bin/python -m dnrrvp run-all --rows 50 --captcha-mode auto
 ```
 
-`run-all` theo dõi tiến trình đang chạy nếu có, không mở crawler thứ hai dùng chung
-phiên. Khi hết hạn mức giờ, nó đợi đúng thời điểm đã ghi rồi tiếp tục bằng cookie
-và token đã lưu. Nó dừng khi cần CAPTCHA nhập tay, khi bị từ chối truy cập hoặc có
-lỗi dữ liệu cần xử lý; không xoay IP hay bỏ qua thời gian nghỉ. Kết thúc chỉ khi
-`complete=true` và audit đạt; sau đó tự xuất file. Trạng thái ở `reports/supervisor.json`.
-Đây là một tiến trình chạy liên tục, không cài cron hay tạo lịch chạy trong ứng dụng khác.
+`run-all` monitors a running process if there is one, and does not open a second crawler
+sharing the session. When the hourly limit is used up, it waits until the recorded time and
+continues with the saved cookie and token. It stops when a manually entered CAPTCHA is
+needed, when access is denied or there is a data error to handle; it does not rotate IPs or
+skip rest periods. It ends only when `complete=true` and the audit passes; then it exports
+files automatically. The state is at `reports/supervisor.json`.
+This is a continuously running process; it does not install cron or create a schedule in
+another application.
 
-Để phục hồi nhanh các đơn vị API trả thiếu/null qua nút xuất Excel của chính nguồn:
+To quickly recover tax authorities with missing or null API responses, use the Excel export button provided by the source website itself:
 
 ```sh
 .venv/bin/python -m dnrrvp run-all --reports-first --rows 50 --captcha-mode auto
 ```
 
-Lượt này ưu tiên một GET `/searchdnrrvp-report.html` cho mỗi đơn vị chưa hoàn tất,
-lưu ZIP/XLS gốc cùng checksum và sáu trường dữ liệu (cột thứ bảy là STT).
-Mỗi báo cáo đã lưu được bỏ qua khi khởi động lại; lỗi mạng vẫn do supervisor phục hồi.
-Kết thúc lượt báo cáo sẽ audit, xuất file rồi tự chuyển về các truy vấn API còn thiếu.
-Lỗi định dạng báo cáo được ghi riêng để không làm mất checkpoint API.
+This run first sends one GET `/searchdnrrvp-report.html` for each unfinished unit, saves
+the original ZIP/XLS with checksum and six data fields (the seventh column is the sequence
+number). Each saved report is skipped on restart; network errors are still recovered by the
+supervisor. At the end of the report run it audits, exports files, then automatically moves
+on to the missing API queries.
+Report format errors are recorded separately so the API checkpoint is not lost.
 
-Excel có thể chứa dòng mà API bỏ sót: thực tế đã thấy một đơn vị có 141 dòng Excel,
-trong khi API lưu được 135 dòng rồi trả `null`. Đây là dữ liệu bổ sung, không có
-đầy đủ 27 trường API và không tự làm đơn vị API trở thành `complete`.
-`data/records_report.csv` và `data/records_report.jsonl` chứa dòng Excel;
-`matched_api_row` đối chiếu theo sáu trường hiển thị, không ghép theo người đại diện
-và không được coi là định danh doanh nghiệp duy nhất. SQLite lưu liên tục trong
-`report_results`/`report_items`, còn file xuất là snapshot.
+Excel may contain rows the API misses: in practice one unit was seen with 141 Excel rows,
+while the API saved 135 rows and then returned `null`. This is supplementary data, does not
+have all 27 API fields and does not by itself make the API unit `complete`.
+`data/records_report.csv` and `data/records_report.jsonl` contain the Excel rows;
+`matched_api_row` compares by the six displayed fields, does not match by representative
+and must not be treated as a unique business identifier. SQLite stores continuously in
+`report_results`/`report_items`, while exported files are snapshots.
 
-Ở lượt API, một đơn vị đã từng lỗi không lặp thêm hai lần truy vấn/xác thực ngay
-cho cùng lỗi `null` hoặc phân trang: nó giữ dữ liệu và hẹn lượt sau theo giới hạn
-thử lại. Điều này giảm request lặp, vẫn giữ nguyên kiểm tra đầy đủ.
+In the API run, a unit that has failed before does not immediately repeat two more
+query/validation rounds for the same `null` or pagination error: it keeps the data and
+schedules a later round according to the retry limit. This reduces repeated requests while
+keeping full checking intact.
 
-### Phục hồi đủ trường API và đối chiếu báo cáo
+### Recovering all API fields and reconciling with reports
 
 ```sh
 .venv/bin/python -m dnrrvp run-all --reports-first --repair-incomplete --captcha-mode auto
 ```
 
-Một số đơn vị có số đếm API gấp đôi số dòng Excel, nhưng tập dữ liệu API đã khớp
-báo cáo. Trạng thái `reconciled` chỉ được ghi khi **đa tập** sáu trường hiển thị
-khớp hoàn toàn (kể cả số lần xuất hiện), mọi dòng API có đủ 27 khóa nguồn, và có
-bằng chứng checksum báo cáo cùng toàn bộ payload API. Số đếm gốc và checkpoint
-không bị sửa để ép khớp. Audit kiểm tra lại cả phản hồi gốc và bằng chứng này.
-Nếu nhiều dòng API có cùng sáu giá trị hiển thị nhưng **MST khác nhau**, Excel
-không đủ cột để phân biệt: vẫn giữ từng MST. Chỉ chấp nhận phần dư này khi mọi
-dòng báo cáo đã được bao phủ và từng phần dư trùng các giá trị báo cáo nhưng
-có MST riêng biệt; ghi rõ `additional_distinct_taxpayers` trong sự kiện đối chiếu.
-Không chấp nhận phần thiếu hoặc gộp các công ty chỉ vì trùng tên.
+Some units have an API count double the number of Excel rows, but the API data set already
+matches the report. The status `reconciled` is only written when the **multiset** of the six
+displayed fields matches completely (including occurrence counts), every API row has all 27
+source keys, and there is report checksum evidence along with the full API payload. The
+original counts and checkpoints are not edited to force a match. The audit rechecks both the
+original responses and this evidence.
+If several API rows have the same six displayed values but **different tax IDs**, Excel does
+not have enough columns to tell them apart: each tax ID is still kept. This surplus is only
+accepted when every report row is covered and each surplus row matches report values but
+has a distinct tax ID; `additional_distinct_taxpayers` is clearly recorded in the
+reconciliation event. Shortfalls are not accepted, and companies are not merged just
+because names match.
 
-Đơn vị thực sự thiếu được thử các cửa sổ tối đa 50 dòng, chọn cửa sổ dự kiến
-bao phủ nhiều dòng Excel còn thiếu nhất mỗi request, ưu tiên cửa sổ đầy đủ.
-Mỗi cửa sổ được ghi riêng vào `recovery_queries`;
-bản ghi JSON mới giữ đủ trường ở `recovery_items`, không ghi đè các trang cũ.
-Riêng phục hồi phần cuối bị lỗi, ưu tiên kích thước chia hết số dòng báo cáo,
-có thể giảm xuống 1–14 dòng (đã kiểm chứng truy vấn 1 dòng lấy được dòng cuối bị
-bỏ sót). Đây là đọc nhỏ, không tăng mức tối đa 50 hoặc đổi kích thước trang gốc.
-Khởi động lại bỏ qua cửa sổ đã xử lý, lấy token mới trước POST và vẫn giữ hạn mức.
-Mỗi đơn vị được khởi tạo bằng truy vấn trang 1 trước khi nhảy đến cửa sổ thiếu,
-và đổi trang để làm mới cache khi thay kích thước ở cùng trang. Sau khi sửa luồng
-cache, có thể dùng `retry-cache-windows` lúc worker/supervisor dừng để mở một lượt
-thử lại các cửa sổ lỗi/rỗng chưa thu được dòng mới. Phản hồi cũ chuyển vào lịch sử
-có checksum, không xoá bằng chứng hoặc đặt lại checkpoint gốc.
-Kiểm tra mã `ma_cqt` của từng dòng, không chỉ các bộ lọc được phản hồi lặp lại;
-dòng cache sai đơn vị được cách ly, không tính vào dữ liệu hoặc bằng chứng đủ.
-Khoảng trả lỗi HTML được chia nhỏ dần; một đơn vị được chuyển về cuối hàng đợi
-sau 20 request để không giữ các đơn vị khác. Cửa sổ đã thử được lưu bền vững,
-không phát lại vô hạn khi khởi động lại.
-`records.csv`/`records.jsonl` xuất cả bản ghi API gốc và API phục hồi, có
-`source_rows`, `source_method` để nhận biết nguồn. Không coi dòng Excel ít trường
-là bản ghi API. `coverage.json` phân biệt `primary_records`, `recovered_records`.
+Units that are really missing data are tried with windows of at most 50 rows, choosing the
+window expected to cover the most missing Excel rows per request, preferring full windows.
+Each window is recorded separately in `recovery_queries`;
+new JSON records with all fields go to `recovery_items`, without overwriting old pages.
+For recovering a failed tail specifically, sizes that divide the report row count are
+preferred, and may drop to 1–14 rows (it has been verified that a 1-row query retrieved the
+last row that was missed). This is a small read; it does not raise the maximum of 50 or
+change the original page size.
+A restart skips processed windows, gets a new token before POST and still keeps the limit.
+Each unit is initialized with a page 1 query before jumping to the missing window, and
+changes page to refresh the cache when changing size on the same page. After fixing the
+cache flow, you can use `retry-cache-windows` while the worker/supervisor is stopped to open
+one retry round for failed/empty windows that have not yielded new rows. Old responses are
+moved to history with checksums; evidence is not deleted and the original checkpoint is not
+reset.
+Check the `ma_cqt` code of each row, not only the filters echoed in the response;
+cached rows from the wrong unit are isolated and not counted in data or completeness
+evidence. Ranges returning HTML errors are split progressively; a unit is moved to the end
+of the queue after 20 requests so it does not hold up other units. Tried windows are saved
+durably and are not replayed endlessly on restart.
+`records.csv`/`records.jsonl` export both original API records and recovered API records,
+with `source_rows`, `source_method` to identify the source. Do not treat Excel rows with
+fewer fields as API records. `coverage.json` distinguishes `primary_records`,
+`recovered_records`.
 
-`complete=true` yêu cầu cả 782 đơn vị ở trạng thái `complete` hoặc `reconciled`
-và audit đạt. Nếu các cửa sổ hữu hạn vẫn không đối chiếu đủ, tiến trình dừng với
-danh sách thiếu; không tự suy luận hoặc điền dữ liệu chưa có từ nguồn.
+`complete=true` requires all 782 units to be in status `complete` or `reconciled`
+and the audit to pass. If the finite windows still do not reconcile fully, the process
+stops with a list of what is missing; it does not infer or fill in data not obtained from
+the source.
 
-Với những dòng cuối vẫn lỗi khi phân trang, có thể cung cấp gợi ý MST để truy vấn
-hẹp qua đúng trường `mstNhaIn` của giao diện:
+For the remaining records that still encounter pagination errors, you can provide suggested tax identification numbers (TINs) to narrow down the query using the exact `mstNhaIn` field in the interface:
 
 ```sh
 .venv/bin/python -m dnrrvp run-all --tax-hints data/recovery_tax_hints.json --captcha-mode auto --captcha-wait 0
 ```
 
-File gợi ý gồm `task_id`, `tax_id`, `source`. Gợi ý từ nguồn ngoài chỉ dùng để tìm
-kiếm; không chép địa chỉ, tên, trạng thái hay trường dữ liệu khác vào output.
-Chỉ JSON đầy đủ từ API gốc, đúng đơn vị, đúng MST và đối chiếu báo cáo mới được
-tính vào phục hồi. Cửa sổ có bộ lọc MST được lưu riêng với `tax_hint`, không trùng
-khóa hay làm thay đổi cửa sổ tìm kiếm không lọc. CSV ghi `source_method=tax_filter`.
+The hint file contains `task_id`, `tax_id`, `source`. Hints from external sources are used
+only for searching; addresses, names, statuses or other data fields are not copied into the
+output. Only full JSON from the original API, for the correct unit, correct tax ID and
+reconciled with the report, counts towards recovery. Windows with a tax ID filter are
+stored separately with `tax_hint`, without duplicating keys or changing unfiltered search
+windows. CSV records `source_method=tax_filter`.
 
-Trong workspace hiện tại có thể sử dụng môi trường Python đã cài của dự án bên cạnh:
+Within the current workspace, you can also use the project's existing Python environment:
 
 ```sh
 .venv/bin/python -m dnrrvp crawl --rows 50 --captcha-mode auto
 ```
 
-OCR cục bộ cần chương trình Tesseract có ngôn ngữ `eng`. Mã mặc định được kỳ vọng
-dài 6 ký tự theo CAPTCHA đã xác thực thực tế, có thể đổi bằng `--captcha-length`.
-Nếu OCR không đọc được chắc chắn, crawler chờ nhập tay tối đa 900 giây. Mở
-`reports/captcha-pending.json`, xem ảnh ở trường `image` và ghi mã vào file
-`answer_file`. Đừng tải CAPTCHA khác trong lúc nhập vì ảnh mới sẽ thay mã của phiên.
-`--captcha-mode manual` bỏ qua OCR; `--captcha-wait` điều chỉnh thời gian chờ.
+Local OCR requires the Tesseract program with the `eng` language pack installed.
 
-## Quy trình
+The default CAPTCHA code length is expected to be 6 characters, based on actual CAPTCHA validation results. You can change this using `--captcha-length`.
 
-1. GET `/dnrrvp.html`: lấy `struts.token.name`, token tương ứng và cookie.
-2. GET `/listdmcqt.html?cap=c`: danh mục cơ quan thuế cấp tỉnh.
-3. GET `/listdmcqt.html?cap=cc&byma=true&cqt=...`: đơn vị của từng tỉnh. Nguồn
-   hiện trả cả chính cơ quan cấp tỉnh trong danh mục này, nên crawler giữ cả đơn vị đó.
-4. GET `/Captcha.jpg`, POST `/validcode.html`: lấy và kiểm tra mã trong cùng cookie jar.
-5. POST `/searchdnrrvpcqt.html`: gửi bộ lọc đơn vị, `page`, `rows`, CAPTCHA và token.
-6. Lưu nguyên JSON từng dòng cùng trang, bộ lọc, HTML/JSON phản hồi và checksum.
-7. GET `/getnewtoken.html` theo đúng JavaScript của trang. Đợi token mới rồi mới
-   thực hiện POST kế tiếp; không gửi nhiều POST song song với cùng token.
+If OCR cannot confidently recognize the CAPTCHA, the crawler will wait for manual input for up to 900 seconds.
 
-Mặc định ưu tiên 50 dòng/trang cho truy vấn chưa có trang nào được lưu. Chỉ nhận
-`--rows` trong khoảng **15–50**, không cho phép 100. Truy vấn dở dang giữ nguyên
-kích thước đã ghi trong database, kể cả khi lần chạy mới dùng `--rows 50`.
-Việc tăng 15 lên 50 giảm số trang và lượt xin token ở các đơn vị nhiều dữ liệu;
-không tăng số request đồng thời. Giới hạn hiện tại là 1.200 request/giờ.
+1. Open `reports/captcha-pending.json`.
+2. Check the CAPTCHA image specified in the `image` field.
+3. Enter the CAPTCHA code in the `answer_file`.
 
-Đã lấy danh mục thực tế 64 tỉnh/thành và 782 đơn vị. Đây là số truy vấn dự kiến,
-không phải số doanh nghiệp đã thu được. `reports/coverage.json` là tiến độ hiện tại.
+**Do not request another CAPTCHA while entering the code**, as a new image will replace the current session's CAPTCHA.
 
-## Tiếp tục và giới hạn
+Additional options:
+- `--captcha-mode manual`: Skip OCR and use manual CAPTCHA input.
+- `--captcha-wait`: Adjust the CAPTCHA input timeout.
 
-Cookie và token lưu ở `data/session.json` với quyền file `0600`; không chia sẻ hoặc
-commit thư mục `data/`. Khi khởi động lại, crawler khôi phục cookie rồi xin token
-mới trước khi tìm kiếm, vì POST trước đó có thể đã tiêu thụ token dù mất phản hồi.
-Phiên hết hạn được xác thực lại; các trang đã commit không bị xoá hay lấy lại từ đầu.
+## Process
 
-Mỗi lần chỉ một request, delay cơ sở 1 giây, AutoThrottle và nghỉ 30 giây sau 100
-request. Giới hạn mặc định 1.200 request/giờ được lưu qua lần chạy. Đây là ngân
-sách nội bộ, chưa phải hạn mức được website công bố; tốc độ thực tế còn phụ thuộc
-độ trễ và lỗi nguồn. Có thể đặt mức thấp hơn bằng `--requests-per-hour 600`. HTTP 403,
-`Request Rejected`, `Retry-After` dài hoặc lỗi liên tiếp khiến crawler dừng và ghi
-thời gian nghỉ. Chạy lại sau thời điểm được chỉ ra, không khởi động lại để xoá hạn mức.
-`--max-requests` giới hạn đợt chạy; 0 là không giới hạn tổng đợt, vẫn giữ hạn mức giờ.
+1. GET `/dnrrvp.html`: get `struts.token.name`, the corresponding token and cookie.
+2. GET `/listdmcqt.html?cap=c`: catalog of province-level tax authorities.
+3. GET `/listdmcqt.html?cap=cc&byma=true&cqt=...`: units of each province. The source
+   currently also returns the province-level authority itself in this catalog, so the
+   crawler keeps that unit too.
+4. GET `/Captcha.jpg`, POST `/validcode.html`: get and check the code in the same cookie jar.
+5. POST `/searchdnrrvpcqt.html`: send the unit filter, `page`, `rows`, CAPTCHA and token.
+6. Save each row's JSON as is, with page, filters, HTML/JSON response and checksum.
+7. GET `/getnewtoken.html` following the page's own JavaScript. Wait for the new token
+   before performing the next POST; do not send multiple POSTs in parallel with the same token.
+
+By default 50 rows/page is preferred for queries with no page saved yet. Only `--rows` in
+the range **15–50** is accepted; 100 is not allowed. An unfinished query keeps the size
+recorded in the database, even when a new run uses `--rows 50`.
+Raising from 15 to 50 reduces the number of pages and token requests for units with a lot of
+data; it does not increase concurrent requests. The current limit is 1,200 requests/hour.
+
+The actual catalog of 64 provinces/cities and 782 units has been retrieved. This is the
+number of planned queries, not the number of businesses collected.
+`reports/coverage.json` is the current progress.
+
+## Resuming and limits
+
+Cookies and tokens are saved in `data/session.json` with file permission `0600`; do not
+share or commit the `data/` folder. On restart, the crawler restores cookies and then gets a
+new token before searching, because the previous POST may have consumed the token even
+though the response was lost.
+Expired sessions are revalidated; committed pages are not deleted or fetched again from the
+start.
+
+Only one request at a time, base delay of 1 second, AutoThrottle and a 30-second rest after
+100 requests. The default limit of 1,200 requests/hour is persisted across runs. This is an
+internal budget, not a limit published by the website; actual speed also depends on latency
+and source errors. A lower level can be set with `--requests-per-hour 600`. HTTP 403,
+`Request Rejected`, a long `Retry-After` or consecutive errors make the crawler stop and
+record the rest period. Run again after the indicated time; do not restart to clear the
+limit. `--max-requests` limits a run batch; 0 means no batch total limit, with the hourly
+limit still kept.
 
 ```sh
-# Kiểm chứng phạm vi nhỏ; các truy vấn còn lại giữ trạng thái chưa hoàn tất.
+# Verify a small scope; the remaining queries stay in unfinished status.
 .venv/bin/python -m dnrrvp crawl --parent 10100 --max-pages 3 --rows 15
 .venv/bin/python -m dnrrvp report
 .venv/bin/python -m dnrrvp audit
 .venv/bin/python -m dnrrvp export
 ```
 
-Mã thoát: 0 hoàn tất đợt; 2 lỗi cần kiểm tra; 3 tạm dừng theo ngân sách, CAPTCHA
-hoặc thời gian nghỉ. Không dùng mã 0 để suy luận đã lấy hết: trường `complete` trong
-báo cáo chỉ đúng khi đủ danh mục và tất cả đơn vị đã lấy đủ trang/bản ghi công bố.
+Exit codes: 0 batch completed; 2 error to check; 3 paused due to budget, CAPTCHA
+or rest period. Do not use code 0 to infer that everything was retrieved: the `complete`
+field in the report is only true when the catalog is complete and all units have retrieved
+all published pages/records.
 
-### Timeout và lỗi mạng
+### Timeouts and network errors
 
-Timeout, `DownloadFailedError`, lỗi DNS, kết nối bị ngắt/từ chối và phản hồi tải
-thiếu được phân loại bằng kiểu lỗi và toàn bộ chuỗi nguyên nhân (kể cả
-`Twisted Failure` nằm trong `ResponseFailed`), không chỉ tên lớp bên ngoài.
-Các lỗi mạng có thể phục hồi được phân loại `network_retry`, không làm supervisor dừng ngay ở chế độ
-`operator_required`. Supervisor lưu số lần lỗi và thời điểm thử lại vào
-`data/restart-state.json`, chờ tăng dần rồi khởi động worker bằng cookie đã lưu.
-Worker luôn lấy token mới trước khi tìm kiếm lại, vì POST bị timeout vẫn có thể đã
-tiêu thụ token. Không phát lại POST với token cũ.
+Timeout, `DownloadFailedError`, DNS errors, disconnected/refused connections and incomplete
+download responses are classified by error type and the whole cause chain (including
+`Twisted Failure` inside `ResponseFailed`), not only the outer class name.
+Recoverable network errors are classified as `network_retry`, and do not make the
+supervisor stop immediately in `operator_required` mode. The supervisor saves the error
+count and retry time to `data/restart-state.json`, waits progressively longer, then starts
+the worker with the saved cookie.
+The worker always gets a new token before searching again, because a timed-out POST may
+still have consumed the token. A POST is not replayed with an old token.
 
-Sau tối đa 5 lượt phục hồi liên tiếp không có tiến triển, supervisor dừng để kiểm
-tra. Một đợt có thêm dữ liệu sẽ đặt lại số lần lỗi. HTTP 403/401 và lỗi code vẫn
-dừng; chứng chỉ TLS không hợp lệ và lệnh hủy cũng không bị tự thử lại.
-HTTP 408/429/500/502/503/504/522/524 chuyển sang nghỉ rồi phục hồi token;
-chế độ phục hồi không xoay IP hoặc bỏ qua `Retry-After`.
+After at most 5 consecutive recovery rounds without progress, the supervisor stops for
+inspection. A batch that adds data resets the error count. HTTP 403/401 and code errors
+still stop; invalid TLS certificates and cancel commands are also not retried automatically.
+HTTP 408/429/500/502/503/504/522/524 switch to rest and then token recovery;
+recovery mode does not rotate IPs or skip `Retry-After`.
 
-Để mở một lượt thử lại có giới hạn cho các đơn vị `retry`/`blocked`, khi worker
-đang dừng:
+To open a limited retry round for `retry`/`blocked` units, while the worker is stopped:
 
 ```sh
 .venv/bin/python -m dnrrvp retry-failed
 .venv/bin/python -m dnrrvp run-all --rows 50 --captcha-mode auto
 ```
 
-Lệnh này ghi lịch sử lượt thử lại, đặt lại số lần thử của đơn vị lỗi nhưng giữ
-checkpoint, dữ liệu, đơn vị đã hoàn tất và thời điểm nghỉ còn hiệu lực. Truy vấn
-bị ngắt do lỗi mạng được tiếp tục trước; sau đó xen kẽ ba đơn vị mới với một đơn
-vị đến hạn thử lại, tránh bỏ quên một trong hai nhóm.
+This command records the history of the retry round and resets the attempt count of failed
+units but keeps checkpoints, data, completed units and rest times still in effect. Queries
+interrupted by network errors are continued first; then three new units alternate with one
+unit due for retry, so neither group is forgotten.
 
-### Số bản ghi công bố không khớp dữ liệu trả về
+### Published record count does not match the returned data
 
-Đã ghi nhận phản hồi nguồn có `records=14` nhưng `list` chỉ có 7 dòng. Crawler giữ
-các dòng JSON hợp lệ này cùng HTML/JSON gốc, gắn lỗi `reported_count_mismatch`,
-và giữ checkpoint tại chính trang đó. Không tăng trang để bỏ qua phần có thể thiếu,
-không đánh dấu truy vấn hoàn tất và không ghi đè dữ liệu cũ bằng một phản hồi ít dòng hơn.
-Các đơn vị mới được ưu tiên trước các đơn vị đã lỗi nhiều lần.
+A source response has been recorded with `records=14` but `list` had only 7 rows. The
+crawler keeps these valid JSON rows with the original HTML/JSON, attaches the error
+`reported_count_mismatch`, and keeps the checkpoint at that very page. It does not advance
+the page to skip the possibly missing part, does not mark the query complete and does not
+overwrite old data with a response that has fewer rows.
+New units are prioritized before units that have failed many times.
 
-Khi `records=0` và `list=null`, chỉ xem là ứng viên kết quả rỗng nếu phản hồi lặp lại
-đúng bộ lọc tỉnh/đơn vị và không chứa lỗi. Crawler làm mới token, xác thực CAPTCHA
-rồi truy vấn lần hai. Chỉ sau hai phản hồi phù hợp mới ghi nhận hoàn tất 0 bản ghi;
-phản hồi đầu và bằng chứng xác thực được lưu kèm SHA-256 để audit kiểm tra lại.
-`null` khi tổng số bản ghi dương vẫn là dữ liệu thiếu, không được đổi thành 0.
+When `records=0` and `list=null`, it is only considered a candidate empty result if the
+response echoes the correct province/unit filter and contains no error. The crawler
+refreshes the token, validates the CAPTCHA, then queries a second time. Only after two
+consistent responses is completion with 0 records recorded; the first response and the
+validation evidence are saved with SHA-256 for the audit to recheck.
+`null` when the total record count is positive is still missing data and must not be turned
+into 0.
 
-### Khi một đơn vị trả `list: null`
+### When a unit returns `list: null`
 
-Crawler không coi `null` là danh sách rỗng và không tăng checkpoint. Nó kiểm tra
-lại token/CAPTCHA, thử lại cùng trang tối đa hai lần. Nếu vẫn lỗi, đơn vị được
-đặt trạng thái `retry`, giữ nguyên dữ liệu đã lưu và hẹn thử lại sau 15 phút;
-lần lỗi tiếp theo đợi 30 phút. Các đơn vị khác tiếp tục được thu thập trong cùng phiên.
-Sau ba đợt không có tiến triển, đơn vị được cách ly ở trạng thái `blocked`.
+The crawler does not treat `null` as an empty list and does not advance the checkpoint. It
+rechecks the token/CAPTCHA and retries the same page at most twice. If it still fails, the
+unit is set to status `retry`, saved data is kept intact and a retry is scheduled after 15
+minutes; the next failure waits 30 minutes. Other units continue to be collected in the same
+session. After three batches without progress, the unit is isolated in status `blocked`.
 
-Trang lỗi HTTP 200 có thông báo riêng của nguồn “Có lỗi xảy ra… liên hệ admin”
-cũng được lưu bằng chứng và hẹn thử lại từng đơn vị theo cơ chế này, kể cả khi
-nguồn khai báo sai encoding. HTML lạ khác vẫn dừng để kiểm tra.
+An HTTP 200 error page with the source's own message “Có lỗi xảy ra… liên hệ admin”
+(an error occurred… contact the admin) also has evidence saved and is scheduled for retry
+per unit by this mechanism, even when the source declares the wrong encoding. Other unknown
+HTML still stops for inspection.
 
-Nếu `page`, `records`, `total` không khớp kích thước trang đã lưu
-(`pagination_mismatch`), crawler làm mới token và kiểm tra CAPTCHA rồi thử lại
-tối đa hai lần. Nếu vẫn sai, chỉ đơn vị đó được hẹn thử lại theo giới hạn trên;
-các đơn vị khác tiếp tục. Không sửa tổng số bản ghi theo phỏng đoán, không đổi
-kích thước trang dở dang và không tăng checkpoint khi phản hồi chưa hợp lệ.
+If `page`, `records`, `total` do not match the saved page size
+(`pagination_mismatch`), the crawler refreshes the token and checks the CAPTCHA, then
+retries at most twice. If still wrong, only that unit is scheduled for retry according to
+the limit above; other units continue. The total record count is not edited by guesswork,
+the unfinished page size is not changed and the checkpoint is not advanced while the
+response is not valid.
 
-`run-all` chờ đến hạn khi chỉ còn các đơn vị cần thử lại. Nếu cuối cùng vẫn có đơn
-vị bị cách ly, báo cáo giữ `complete=false` và yêu cầu kiểm tra; không thông báo đã
-lấy toàn bộ. Xem `unfinished_units`, `next_unit_retry_at` trong `coverage.json`.
-Kết quả kiểm tra các dòng còn thiếu nằm trong `reports/full-json-recovery.json`.
+`run-all` waits until due when only units needing retry remain. If in the end some units are
+still isolated, the report keeps `complete=false` and asks for inspection; it does not
+announce that everything was retrieved. See `unfinished_units`, `next_unit_retry_at` in
+`coverage.json`. The check results for the missing rows are in
+`reports/full-json-recovery.json`.
 
-## File dữ liệu
+## Data files
 
-- `data/dnrrvp.xlsx`: file Excel chính, một sheet `rename`, 16 cột theo mẫu.
-  `python -m dnrrvp export` tạo lại từ cùng snapshot với CSV/JSONL và ghi SHA-256
-  trong manifest. Lệnh không cần workbook cũ và sẽ thay thế bản Excel hiện hành.
-- `data/dnrrvp.sqlite3`: danh mục đầy đủ thuộc tính, truy vấn, checkpoint và bản ghi.
-- `data/records.csv`, `data/records.jsonl`: mọi trường JSON của các dòng đã lấy,
-  kèm cơ quan thuế tỉnh, đơn vị, số trang và vị trí dòng. Giữ MST dạng chuỗi.
-- `data/records_all.csv`, `data/records_all.jsonl`: bản API cùng các dòng chỉ có
-  trong Excel, không cộng trùng các dòng đã khớp. `record_completeness=report_only`
-  và `missing_api_fields` cho biết những trường chưa lấy được từ API. Các trường
-  đó có giá trị `null` trong JSONL và ô trống trong CSV.
-- `data/records_missing_api.csv`, `data/records_missing_api.jsonl`: riêng các dòng
-  chưa lấy đủ API, kèm phản hồi báo cáo và lỗi API gần nhất để kiểm tra/thử lại.
-- `data/catalog.jsonl`: danh mục và đầy đủ thuộc tính nguồn trả về.
-- `data/raw/`: phản hồi gốc; có thể chứa token nên chỉ lưu cục bộ với quyền hạn chế.
-- `data/export-manifest.json`: thế hệ file xuất và SHA-256.
-- `reports/coverage.json`, `reports/audit.json`, `reports/crawl-stats.json`: độ phủ,
-  kiểm tra toàn vẹn và lý do dừng.
+- `data/dnrrvp.xlsx`: the main Excel file, one sheet `rename`, 16 columns per the sample.
+  `python -m dnrrvp export` recreates it from the same snapshot as CSV/JSONL and records
+  SHA-256 in the manifest. The command does not need the old workbook and will replace the
+  current Excel file.
+- `data/dnrrvp.sqlite3`: catalog with all attributes, queries, checkpoints and records.
+- `data/records.csv`, `data/records.jsonl`: every JSON field of the retrieved rows, with
+  province tax authority, unit, page number and row position. Tax IDs are kept as strings.
+- `data/records_all.csv`, `data/records_all.jsonl`: API version together with rows that are
+  only in Excel, without double counting matched rows. `record_completeness=report_only`
+  and `missing_api_fields` show which fields were not obtained from the API. Those fields
+  have the value `null` in JSONL and an empty cell in CSV.
+- `data/records_missing_api.csv`, `data/records_missing_api.jsonl`: only the rows without
+  full API data, with the report response and the latest API error for checking/retrying.
+- `data/catalog.jsonl`: catalog and all attributes returned by the source.
+- `data/raw/`: original responses; may contain tokens, so store only locally with
+  restricted permissions.
+- `data/export-manifest.json`: export file generation and SHA-256.
+- `reports/coverage.json`, `reports/audit.json`, `reports/crawl-stats.json`: coverage,
+  integrity check and stop reason.
 
-Không khử trùng chỉ bằng MST: một doanh nghiệp có thể có nhiều quyết định hoặc
-trạng thái. Các trường JSON được giữ nguyên; giá trị chứa HTML cũng được bảo toàn.
-Phạm vi là bảng tra cứu của trang được chỉ định, không phải toàn bộ website hóa đơn.
+Do not deduplicate by tax ID alone: a business can have several decisions or statuses.
+JSON fields are kept as is; values containing HTML are also preserved.
+The scope is the lookup table of the specified page, not the whole invoice website.
 
-## Kiểm thử
+## Testing
 
 ```sh
 .venv/bin/python -m pytest -q
 ```
 
-Có kiểm thử máy chủ giả lập dùng cookie bắt buộc và token một lần: dừng ngay sau
-POST, khởi động lại, giữ cookie, đổi token và tiếp tục đúng trang. Các test khác
-kiểm tra giới hạn rows, trang sai, thiếu dòng, tổng số bản ghi thay đổi, checksum
-và số bản ghi cuối truy vấn. Dữ liệu giả không được tính vào kết quả crawl thực tế.
+There are tests with a simulated server using mandatory cookies and one-time tokens: stop
+right after POST, restart, keep the cookie, change the token and continue at the right page.
+Other tests check rows limits, wrong pages, missing rows, changing total record counts,
+checksums and the final record count of a query. Fake data is not counted in actual crawl
+results.
