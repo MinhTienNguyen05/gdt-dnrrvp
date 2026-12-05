@@ -1,14 +1,14 @@
-# Cài môi trường từ máy mới
+# Setting up the environment on a new machine
 
-Chọn phần tương ứng với hệ điều hành. Cài Python, Git và Tesseract một lần;
-`run.py` tự tạo `.venv` và cài các thư viện Python của project. Máy cần Internet
-để tải thư viện và truy cập website. Lệnh cài công cụ hệ thống có thể yêu cầu quyền
-quản trị. Không chạy các lệnh dành cho hệ điều hành khác.
+Choose the section for your operating system. Install Python, Git and Tesseract once;
+`run.py` creates `.venv` itself and installs the project's Python libraries. The machine
+needs Internet access to download libraries and access the website. Commands that install
+system tools may require administrator rights. Do not run commands meant for other
+operating systems.
 
 ## Windows — PowerShell
 
-Cần WinGet (App Installer của Microsoft). Nếu chưa có, cài App Installer qua
-Microsoft Store trước khi chạy:
+**WinGet (Microsoft App Installer) is required.** If it is not already installed, install App Installer through the Microsoft Store before running the following command:
 
 ```powershell
 winget install --exact --id Python.Python.3.13
@@ -16,8 +16,7 @@ winget install --exact --id Git.Git
 winget install --exact --id UB-Mannheim.TesseractOCR
 ```
 
-Đóng rồi mở lại PowerShell để nhận PATH mới. Nếu Tesseract chưa nằm trong PATH,
-thêm thư mục cài mặc định cho phiên terminal hiện tại:
+Close and reopen PowerShell to apply the updated PATH. If Tesseract is not yet available in PATH, add its default installation directory to the current terminal session:
 
 ```powershell
 $env:Path += ";C:\Program Files\Tesseract-OCR"
@@ -28,13 +27,11 @@ tesseract --version
 tesseract --list-langs
 ```
 
-Danh sách ngôn ngữ phải có `eng`. Nếu cài ở vị trí khác, thay đường dẫn trên bằng
-thư mục chứa `tesseract.exe`. Muốn áp dụng lâu dài, thêm thư mục này vào biến PATH
-trong Environment Variables của Windows. Nếu WinGet không có gói Tesseract, dùng
-[bộ cài UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) được tài liệu
-Tesseract giới thiệu; chọn dữ liệu ngôn ngữ English khi cài.
+The available language list must include `eng`. If Tesseract is installed in a different location, replace the path above with the directory containing `tesseract.exe`. To make this configuration permanent, add that directory to the Windows `PATH` environment variable under Environment Variables.
 
-Tải source rồi chạy:
+If Tesseract is unavailable through WinGet, use the [UB Mannheim installer](https://github.com/UB-Mannheim/tesseract/wiki), which is recommended in the Tesseract documentation. Make sure to select the English language data during installation.
+
+**Download the source code and run:**
 
 ```powershell
 git clone https://github.com/MinhTienNguyen05/gdt-dnrrvp.git
@@ -42,12 +39,11 @@ cd gdt-dnrrvp
 py -3.13 run.py
 ```
 
-Không cần activate môi trường hoặc đổi execution policy cho lệnh này.
+There is no need to activate the environment or change the execution policy to run this command.
 
 ## macOS — Terminal
 
-Cần [Homebrew](https://brew.sh/). Nếu chưa có, cài theo hướng dẫn tại trang chủ
-và thực hiện bước thêm Homebrew vào PATH mà trình cài hiển thị. Sau đó:
+**Homebrew is required.** If it is not already installed, follow the installation instructions on the [official Homebrew website](https://brew.sh/) and complete the step to add Homebrew to your PATH as prompted by the installer. Then:
 
 ```bash
 brew install python@3.13 git tesseract
@@ -60,13 +56,11 @@ cd gdt-dnrrvp
 python3.13 run.py
 ```
 
-Danh sách ngôn ngữ phải có `eng`. Nếu shell chưa tìm được Python 3.13, dùng
-đường dẫn `$(brew --prefix python@3.13)/bin/python3.13` thay cho `python3.13`.
+The list of available languages must include `eng`. If the shell cannot locate Python 3.13, use `$(brew --prefix python@3.13)/bin/python3.13` instead of `python3.13`.
 
 ## Ubuntu / Debian — Terminal
 
-Cài Git, Tesseract và dữ liệu English bằng apt. Dùng uv để cài Python 3.13 mà
-không thay Python hệ thống (một số bản phân phối chưa có gói Python 3.13 mặc định):
+Install Git, Tesseract, and the English language data using `apt`. Use `uv` to install Python 3.13 without replacing the system Python (as some distributions do not provide Python 3.13 packages by default):
 
 ```bash
 sudo apt update
@@ -83,13 +77,13 @@ cd gdt-dnrrvp
 uv run --python 3.13 --no-project run.py
 ```
 
-Nếu đã có Python 3.13 và module `venv`, có thể dùng `python3.13 run.py` trực tiếp
-và bỏ qua uv. Nếu thiếu module `venv`, cài gói `python3.13-venv` từ kho cung cấp
-Python 3.13 của hệ thống; `python3-venv` dành cho Python mặc định của bản phân phối.
+If Python 3.13 and the `venv` module are already installed, you can run `python3.13 run.py` directly and skip `uv`.
 
-## Cài thư viện thủ công hoặc phát triển code
+If the `venv` module is missing, install the `python3.13-venv` package from the system repository that provides Python 3.13. Note that `python3-venv` is intended for the distribution's default Python version.
 
-Không cần phần này khi chỉ dùng `run.py`. Với macOS/Linux có Python 3.13:
+## Installing libraries manually or developing code
+
+This section is not needed if you only use `run.py`. On macOS/Linux with Python 3.13:
 
 ```bash
 python3.13 -m venv .venv
@@ -110,28 +104,30 @@ $env:PYTHONUTF8 = "1"
 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
 ```
 
-`requirements.txt` chứa thư viện để chạy; `requirements-dev.txt` thêm công cụ
-kiểm thử và kiểm tra code. Tesseract là chương trình riêng, không được pip cài.
+`requirements.txt` contains the libraries needed to run; `requirements-dev.txt` adds
+testing and code-checking tools. Tesseract is a separate program and is not installed by pip.
 
-## Chạy và xử lý CAPTCHA
+## Running and handling CAPTCHA
 
-Chạy lại lệnh launcher trên cùng thư mục để tiếp tục checkpoint; không xóa `data/`
-hay `reports/` giữa các lượt. Khi hoàn tất, output Excel ở `data/dnrrvp.xlsx`.
-OCR cần lệnh `tesseract` và ngôn ngữ `eng`; không cần bộ ngôn ngữ tiếng Việt vì
-CAPTCHA là ký tự Latin/chữ số. Nhận dạng tự động vẫn có thể sai hoặc phải dừng chờ.
+Run the launcher command again in the same folder to continue from the checkpoint; do not
+delete `data/` or `reports/` between runs. When finished, the Excel output is at
+`data/dnrrvp.xlsx`.
+OCR requires the `tesseract` command and the `eng` language pack. The Vietnamese language pack is not required because the CAPTCHA contains only Latin letters and digits.
 
-Để nhập tay, thêm `--captcha-mode manual` vào lệnh chạy, ví dụ:
+Automatic recognition may still produce incorrect results or require the process to pause for manual input.
+
+To type the code manually, add `--captcha-mode manual` to the run command, for example:
 
 ```powershell
 py -3.13 run.py --captcha-mode manual
 ```
 
-Xem `reports/captcha-pending.json`, mở ảnh ở trường `image` và ghi mã vào file
-`answer_file` được chỉ định. Không lấy CAPTCHA mới trong lúc nhập mã cho phiên cũ.
-Hướng dẫn giải thích trạng thái và thử lại nằm ở [operations.md](operations.md).
+See `reports/captcha-pending.json`, open the image in the `image` field and write the code
+into the specified `answer_file`. Do not fetch a new CAPTCHA while typing the code for the
+old session. Instructions explaining states and retries are in [operations.md](operations.md).
 
-## Tài liệu cài công cụ
+## Tool installation documentation
 
-- [Tesseract: Linux, macOS, Windows và PATH](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md).
-- [uv: cài đặt](https://docs.astral.sh/uv/getting-started/installation/) và [cài Python](https://docs.astral.sh/uv/guides/install-python/).
-- [Python cho Windows](https://www.python.org/downloads/windows/) nếu không dùng WinGet.
+- [Tesseract: Linux, macOS, Windows and PATH](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md).
+- [uv: installation](https://docs.astral.sh/uv/getting-started/installation/) and [installing Python](https://docs.astral.sh/uv/guides/install-python/).
+- [Python for Windows](https://www.python.org/downloads/windows/) if you do not use WinGet.
